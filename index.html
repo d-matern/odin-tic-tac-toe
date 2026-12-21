@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Odin Tic Tac Toe</title>
+
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html {
+        font-size: 16px;
+      }
+
+      #container {
+        display: grid;
+        justify-content: center;
+      }
+
+      #winner {
+        padding: 4px 0;
+
+        color: green;
+        text-align: center;
+      }
+
+      #gameboard {
+        margin: 2rem;
+
+        display: grid;
+        grid-template: repeat(3, 150px) / repeat(3, 150px);
+
+        div {
+          display: grid;
+          align-items: center;
+          justify-content: center;
+
+          font-size: 3rem;
+
+          border: 1px solid gainsboro;
+          cursor: pointer;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="container">
+      <p id="winner"></p>
+      <div id="gameboard"></div>
+
+      <button type="button" id="resetBtn">reset</button>
+    </div>
+
+    <script src="scripts.js"></script>
+  </body>
+</html>
