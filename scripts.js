@@ -1,142 +1,122 @@
-const winnerHtml = document.getElementById("winner");
-const resetBtn = document.getElementById("resetBtn");
+(() => {
+  "use strict";
 
-function Gameboard(htmlContainerId) {
-  this.cells = [];
+  const gameboardElement = document.getElementById("gameboard");
+  const winnerElement = document.getElementById("winner");
+  const resetButton = document.getElementById("resetBtn");
 
-  let currentMarker = "X";
-  let currentStep = 0;
+  if (!gameboardElement || !winnerElement || !resetButton) return;
 
-  const cellsCount = 9;
-  const gameboardHtml = document.getElementById(htmlContainerId);
+  const Player = (name, marker) => ({ name, marker });
 
-  const playerWinner = (marker) => {
-    const board = this.cells;
+  const Gameboard = () => {
+    const winningLines = [
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5, 8],
+      [0, 4, 8],
+      [2, 4, 6],
+    ];
 
-    const horizontalLine1 =
-      board[0].textContent === marker &&
-      board[1].textContent === marker &&
-      board[2].textContent === marker;
-    const horizontalLine2 =
-      board[3].textContent === marker &&
-      board[4].textContent === marker &&
-      board[5].textContent === marker;
-    const horizontalLine3 =
-      board[6].textContent === marker &&
-      board[7].textContent === marker &&
-      board[8].textContent === marker;
+    let cells = Array(9).fill("");
 
-    const verticalLine1 =
-      board[0].textContent === marker &&
-      board[3].textContent === marker &&
-      board[6].textContent === marker;
-    const verticalLine2 =
-      board[1].textContent === marker &&
-      board[4].textContent === marker &&
-      board[7].textContent === marker;
-    const verticalLine3 =
-      board[2].textContent === marker &&
-      board[5].textContent === marker &&
-      board[8].textContent === marker;
+    const getCells = () => [...cells];
 
-    const diagonalLine1 =
-      board[0].textContent === marker &&
-      board[4].textContent === marker &&
-      board[8].textContent === marker;
-    const diagonalLine2 =
-      board[2].textContent === marker &&
-      board[4].textContent === marker &&
-      board[6].textContent === marker;
+    const placeMark = (position, marker) => {
+      if (!Number.isInteger(position) || cells[position] !== "") return false;
 
-    if (
-      horizontalLine1 ||
-      horizontalLine2 ||
-      horizontalLine3 ||
-      verticalLine1 ||
-      verticalLine2 ||
-      verticalLine3 ||
-      diagonalLine1 ||
-      diagonalLine2
-    )
+      cells[position] = marker;
       return true;
+    };
 
-    return false;
+    const hasWinner = (marker) =>
+      winningLines.some((line) =>
+        line.every((position) => cells[position] === marker),
+      );
+
+    const isFull = () => cells.every((cell) => cell !== "");
+
+    const reset = () => {
+      cells = Array(9).fill("");
+    };
+
+    return { getCells, placeMark, hasWinner, isFull, reset };
   };
 
-  this.init = () => {
-    if (gameboardHtml) {
-      const player1 = new Player("Player 1", "X");
-      const player2 = new Player("Player 2", "O");
+  const board = Gameboard();
+  const players = [Player("Player 1", "X"), Player("Player 2", "O")];
 
-      for (let i = 0; i < cellsCount; i++) {
-        const cellDiv = document.createElement("div");
-        cellDiv.dataset.position = `${i}`;
-        this.cells.push(cellDiv);
-      }
+  let currentPlayerIndex = 0;
+  let gameOver = false;
 
-      gameboardHtml.append(...this.cells);
+  const render = () => {
+    const cells = board.getCells();
 
-      gameboardHtml.addEventListener("click", (e) => {
-        const position = e.target.dataset.position;
+    cells.forEach((marker, position) => {
+      const cell = gameboardElement.querySelector(
+        `[data-position="${position}"]`,
+      );
+      cell.textContent = marker;
+    });
+  };
 
-        if (position === undefined) return;
+  const showResult = (message) => {
+    winnerElement.textContent = message;
+  };
 
-        if (!this.cells[position].textContent) {
-          this.cells[position].textContent = currentMarker;
-          currentStep++;
+  const playRound = (position) => {
+    if (gameOver) return;
 
-          const isWinnerPlayer1 = playerWinner(player1.marker);
-          const isWinnerPlayer2 = playerWinner(player2.marker);
+    const player = players[currentPlayerIndex];
 
-          if (isWinnerPlayer1) {
-            gameboardHtml.style.pointerEvents = "none";
-            winnerHtml.textContent = `Победил ${player1.name}`;
-            player1.giveWin();
-            return;
-          }
+    if (!board.placeMark(position, player.marker)) return;
 
-          if (isWinnerPlayer2) {
-            gameboardHtml.style.pointerEvents = "none";
-            winnerHtml.textContent = `Победил ${player2.name}`;
-            player2.giveWin();
-            return;
-          }
+    render();
 
-          if (currentStep === cellsCount) {
-            gameboardHtml.style.pointerEvents = "none";
-            winnerHtml.textContent = "Ничья";
-            return;
-          }
+    if (board.hasWinner(player.marker)) {
+      gameOver = true;
+      showResult(`Победил ${player.name}`);
+      return;
+    }
 
-          currentMarker = currentMarker === "X" ? "O" : "X";
-        }
-      });
+    if (board.isFull()) {
+      gameOver = true;
+      showResult("Ничья");
+      return;
+    }
 
-      resetBtn.addEventListener("click", (e) => {
-        gameboardHtml.style.pointerEvents = "auto";
-        this.cells.forEach((cell) => {
-          cell.textContent = "";
-        });
-        winnerHtml.textContent = "";
-        currentMarker = "X";
-        currentStep = 0;
-      });
+    currentPlayerIndex = currentPlayerIndex === 0 ? 1 : 0;
+  };
+
+  const createBoard = () => {
+    gameboardElement.replaceChildren();
+
+    for (let position = 0; position < 9; position++) {
+      const cell = document.createElement("div");
+      cell.dataset.position = String(position);
+      gameboardElement.append(cell);
     }
   };
-}
 
-function Player(name, marker) {
-  this.name = name;
-  this.marker = marker;
+  gameboardElement.addEventListener("click", (e) => {
+    const cell = e.target.closest("[data-position]");
 
-  let win = 0;
+    if (!cell || !gameboardElement.contains(cell)) return;
 
-  this.getWin = () => win;
-  this.giveWin = () => {
-    win++;
-  };
-}
+    playRound(Number(cell.dataset.position));
+  });
 
-const gameboard = new Gameboard("gameboard");
+  resetButton.addEventListener("click", () => {
+    board.reset();
+    currentPlayerIndex = 0;
+    gameOver = false;
+    showResult("");
+    render();
+  });
 
-gameboard.init();
+  createBoard();
+  render();
+})();
